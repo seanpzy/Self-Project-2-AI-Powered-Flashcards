@@ -15,8 +15,9 @@ def explain_answer():
     pass
 
 
-def generate_flashcards(notes, subject, topic):
-    conn = sqlite3.connect('topics.db')
+def generate_flashcards(subject, topic, notes):
+
+    conn = sqlite3.connect('flashcards.db')
     
     # connect to the Gemini model
     llm = ChatGoogleGenerativeAI(model = 'gemini-3.5-flash-lite')
@@ -45,24 +46,33 @@ def generate_flashcards(notes, subject, topic):
     answers = content[1]
 
     # insert questions and answers into the database
-    conn.execute("INSERT INTO ? (topic, questions, answers) VALUES (?, ?, ?)", (subject, topic, questions ,answers))
+    conn.execute(f"INSERT INTO {subject} (topic, questions, answers) VALUES (?, ?, ?)", (topic, questions ,answers))
 
     conn.commit()
 
     conn.close()
 
+    return 'Flashcards created!'
+
     
-def display_flashcards(topic):
-    pass
+def get_flashcard_data(subject, topic):
+    conn = sqlite3.connect('flashcards.db')
+
+    cur = conn.cursor()
+    result = cur.execute(f"SELECT questions, answers FROM {subject} WHERE topic = ?", (topic,))
+
+    conn.close()
+
+    return list(result)
 
 
 def create_table(subject):
     conn = sqlite3.connect('flashcards.db')
 
-    conn.execute("""CREATE TABLE ? (
+    conn.execute(f"""CREATE TABLE IF NOT EXISTS {subject} (
                     topic TEXT PRIMARY KEY,
                     questions TEXT,
-                    answers TEXT)""", (subject,))
+                    answers TEXT)""")
 
     conn.commit()
 
@@ -70,4 +80,4 @@ def create_table(subject):
 
 
 if __name__ == '__main__':
-    generate_flashcards()
+    next_question()

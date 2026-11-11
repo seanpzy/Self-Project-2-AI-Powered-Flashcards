@@ -1,11 +1,13 @@
 import streamlit as st
-from backend import next_question, explain_answer, generate_flashcards
+from backend import next_question, explain_answer, generate_flashcards, create_table
 
 st.title('Flash, Flash 100 Yard Dash!', icon = '⚡')
 st.text('Turn your notes into flashcards with AI.')
 
 study_tab, create_tab, progress_tab = st.tabs(['Study', 'Create', 'Progress'])
 
+
+# Study Tab
 with study_tab:
     topic_selector = st.selectbox('Topic', ['Kinematics', 'Circular Motion'], key = 'topic_selector', width = 200)
 
@@ -26,21 +28,35 @@ with study_tab:
     
         with col2:
             did_not_button = st.button(label = "I didn't", icon = '❌', key = 'did_not_button', width = 'stretch', on_click = explain_answer)
-        
 
+
+# Create Tab
 with create_tab: 
-    create_topic = st.form('Create a topic', clear_on_submit = True, border = False)
+    create_flashcard = st.form('Create Flashcards', clear_on_submit = True, border = False)
 
-    with create_topic:
-        topic = st.text_input(label = 'Topic', placeholder = 'Enter a topic...', key = 'create_topic_box')
+    with create_flashcard:
 
-        create_topic_button = st.form_submit_button(label = 'Create topic', key = 'create_topic_button')
+        col3, col4 = st.columns([1,1])
+        with col3:
+            subject = st.text_input(label = 'Subject', placeholder = 'Enter a subject name...', width = 'stretch', key = 'create_subject_box')
 
-    notes = st.text_area(label = 'Your notes', placeholder = 'Paste your notes here...', width = 'stretch', height = 300)
+        with col4:
+            topic = st.text_input(label = 'Topic', placeholder = 'Enter a topic...', width = 'stretch', key = 'create_topic_box')
 
-    create_flashcards_button = st.button(label = 'Make flashcards', icon = '✨', width = 'stretch', on_click = generate_flashcards)
+        notes = st.text_area(label = 'Your notes', placeholder = 'Paste your notes here...', width = 'stretch', height = 300, key = 'notes')
 
-    
+        create_flashcards_button = st.form_submit_button(label = 'Make flashcards', icon = '✨', width = 'stretch')
+
+    if create_flashcards_button:
+        with st.spinner('Creating your flashcards...'):
+
+            subject = st.session_state['create_subject_box']
+            topic = st.session_state['create_topic_box']
+            notes = st.session_state['notes']
+
+            create_table(subject)
+            result = generate_flashcards(subject, topic, notes)
+            st.write(result)
     
 
 
