@@ -39,7 +39,7 @@ def generate_flashcards(subject, topic, notes):
 
     # extract the model's response 
     content = response['messages'][-1].text
-    print(content)
+    #print(content)
 
     # split the response into the questions and answers
     content = content.split(';')
@@ -63,10 +63,15 @@ def get_flashcard_data(subject, topic):
     cur = conn.cursor()
     result = cur.execute(f"SELECT questions, answers FROM {subject} WHERE topic = ?", (topic,))
     result = list(result)
+    print(result)
+
+    questions = result[0][0].split(',')
+    answers = result[0][1].split(',')
+
 
     conn.close()
 
-    return result
+    return questions, answers
 
 
 def create_table(subject):
