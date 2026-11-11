@@ -1,0 +1,73 @@
+from dotenv import load_dotenv
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain.agents import create_agent
+
+import sqlite3
+import os
+
+load_dotenv()
+
+def next_question():
+    pass
+
+
+def explain_answer():
+    pass
+
+
+def generate_flashcards(notes, subject, topic):
+    conn = sqlite3.connect('topics.db')
+    
+    # connect to the Gemini model
+    llm = ChatGoogleGenerativeAI(model = 'gemini-3.5-flash-lite')
+
+    system_prompt = """
+    If the user is asking to generate flashcard questions from the school notes given, create a MAXIMUM of 30 questions using only the school notes.
+    If the user is asking to generate flashcard questions from the school notes given, use only the content from the school notes.
+    If the user is asking to generate flashcard questions from the school notes given, your response should only be the list of questions. Do not add other sentences.
+    If the user is asking to generate flashcard questions from the school notes given, return the questions as one sentence where each question is separated by commas. Do not include full stops.
+    If the user is asking to generate flashcard questions from the school notes given, return the corresponding answers for the questions in the same sentence. Separate the questions and answers with a semicolon. 
+    
+    """
+
+
+    agent = create_agent(model = llm, system_prompt = system_prompt) 
+    user_query = f'Generate flashcard questions from the following school notes: {notes}'
+    response = agent.invoke({'messages':[{'role' : 'user', 'content' : user_query}]})
+
+    # extract the model's response 
+    content = response['messages'][-1].text
+
+    # split the response into the questions and answers
+    content = content.split(';')
+
+    questions = content[0]
+    answers = content[1]
+
+    # insert questions and answers into the database
+    conn.execute("INSERT INTO ? (topic, questions, answers) VALUES (?, ?, ?)", (subject, topic, questions ,answers))
+
+    conn.commit()
+
+    conn.close()
+
+    
+def display_flashcards(topic):
+    pass
+
+
+def create_table(subject):
+    conn = sqlite3.connect('flashcards.db')
+
+    conn.execute("""CREATE TABLE ? (
+                    topic TEXT PRIMARY KEY,
+                    questions TEXT,
+                    answers TEXT)""", (subject,))
+
+    conn.commit()
+
+    conn.close()
+
+
+if __name__ == '__main__':
+    generate_flashcards()
