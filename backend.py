@@ -23,11 +23,12 @@ def generate_flashcards(subject, topic, notes):
     llm = ChatGoogleGenerativeAI(model = 'gemini-3.5-flash-lite')
 
     system_prompt = """
-    If the user is asking to generate flashcard questions from the school notes given, create a MAXIMUM of 30 questions using only the school notes.
+    If the user is asking to generate flashcard questions from the school notes given, create a MINIMUM of 10 and a MAXIMUM of 30 questions using only the school notes.
     If the user is asking to generate flashcard questions from the school notes given, use only the content from the school notes.
     If the user is asking to generate flashcard questions from the school notes given, your response should only be the list of questions. Do not add other sentences.
     If the user is asking to generate flashcard questions from the school notes given, return the questions as one sentence where each question is separated by commas. Do not include full stops.
-    If the user is asking to generate flashcard questions from the school notes given, return the corresponding answers for the questions in the same sentence. Separate the questions and answers with a semicolon. 
+    If the user is asking to generate flashcard questions from the school notes given, return the corresponding answers for the questions in a separate sentence. Separate the 2 sentences with a ; with no spaces between the ;
+    This is an example for the output format: What is the formula for momentum?,What is the formula for average speed?;p = mv,Total distance / Total time
     
     """
 
@@ -38,6 +39,7 @@ def generate_flashcards(subject, topic, notes):
 
     # extract the model's response 
     content = response['messages'][-1].text
+    print(content)
 
     # split the response into the questions and answers
     content = content.split(';')
@@ -60,10 +62,11 @@ def get_flashcard_data(subject, topic):
 
     cur = conn.cursor()
     result = cur.execute(f"SELECT questions, answers FROM {subject} WHERE topic = ?", (topic,))
+    result = list(result)
 
     conn.close()
 
-    return list(result)
+    return result
 
 
 def create_table(subject):
@@ -80,4 +83,6 @@ def create_table(subject):
 
 
 if __name__ == '__main__':
-    next_question()
+    result = get_flashcard_data('Computing', 'SQL Databases')
+    print(result)
+   
