@@ -32,7 +32,7 @@ SUBJECTS = [i[0] for i in get_subjects()]
 st.title('Flash, Flash 100 Yard Dash!', icon = '⚡')
 st.text('Turn your notes into flashcards with AI.')
 
-study_tab, create_tab, progress_tab = st.tabs(['Study', 'Create', 'Progress'])
+study_tab, create_tab = st.tabs(['Study', 'Create'])
 
 
 # Study Tab
