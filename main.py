@@ -5,19 +5,26 @@ def change_session_state():
     st.session_state.show = True
 
 def next_card():
-    if st.session_state.counter == max_length-1:
+    if st.session_state.counter == len(st.session_state.flashcards) -1:
         st.session_state.counter = 0
-        flashcard.success("Congratulations! You've finshed all flashcards. Would you like to try another subject or topic?")
-    
+        st.session_state.finished = True
     else:
         st.session_state.counter += 1
+        st.session_state.finished = False
 
     st.session_state.show = False
 
 
-def launch_chatbot():
-    st.switch_page('pages/chat_page.py')
-    
+def start_chat():
+    st.session_state.chat = True
+    st.session_state.chat_history = []
+
+
+def exit_chat():
+    st.session_state.chat = False
+    st.session_state.chat_history = []
+    next_card()
+
 
 st.title('Flash, Flash 100 Yard Dash!', icon = '⚡')
 st.text('Turn your notes into flashcards with AI.')
@@ -38,9 +45,22 @@ with study_tab:
 
 
     if subject_selector and topic_selector:
-        with flashcard.spinner():
-            flashcard_data = get_flashcard_data(subject_selector, topic_selector)
+        selected_deck = (subject_selector, topic_selector)
 
+        if st.session_state.get('current_deck') != selected_deck:
+
+            with flashcard.spinner():
+                st.session_state.flashcards = get_flashcard_data(subject_selector, topic_selector)
+
+            st.session_state.current_deck = selected_deck
+            st.session_state.counter = 0
+            st.session_state.show = False
+            st.session_state.finished = False
+            st.session_state.chat = False
+            st.session_state.chat_history = []
+
+        flashcard_data = st.session_state.flashcards
+        
         if flashcard_data == 'No such topic or subject':
             flashcard.error('Oops! This topic does not exist in this subject.')
 
@@ -56,6 +76,9 @@ with study_tab:
             if 'show' not in st.session_state:
                 st.session_state.show = False
 
+            if st.session_state.get('finished'):
+                flashcard.success("Congratulations! You've finshed all flashcards. Would you like to try another subject or topic?")
+
             if not st.session_state.show:
                 flashcard.subheader(flashcard_data[st.session_state.counter][0])
                 show_answer = st.button(label = 'Show answer', icon = ':material/search:', width = 'stretch', key = 'show_answer_button', on_click = change_session_state)
@@ -63,15 +86,43 @@ with study_tab:
             else:
                 flashcard.empty()
                 flashcard.subheader(flashcard_data[st.session_state.counter][1])
+
+                if not st.session_state.chat:
+
+                    col3, col4 = st.columns([1,1])
+
+                    with col3:
+                        knew_it_button = st.button(label = 'I knew it', icon = '✅', key = 'knew_it_button', width = 'stretch', on_click = next_card)
             
+                    with col4:
+                        did_not_button = st.button(label = "I didn't", icon = '❌', key = 'did_not_button', width = 'stretch')
 
-                col3, col4 = st.columns([1,1])
+                else:
+                    question, answer = flashcard_data[st.session_state.counter]
 
-                with col3:
-                    knew_it_button = st.button(label = 'I knew it', icon = '✅', key = 'knew_it_button', width = 'stretch', on_click = next_card)
-        
-                with col4:
-                    did_not_button = st.button(label = "I didn't", icon = '❌', key = 'did_not_button', width = 'stretch', on_click = launch_chatbot)
+                    if not st.session_state.chat_history:
+                        with st.spinner('Initialising your tutor...'):
+                            bot_reply = explain_answer(subject_selector, topic_selector, question, answer, st.session_state.chat_history)
+
+                        st.session_state.chat.append({'role' : 'assistant', 'content' : bot_reply})
+
+
+                    chat_box = st.container()
+                    user_message = st.chat_input('Write a message...', key = 'user_input')
+
+                    if user_message:
+                        st.session_state.chat_history.append({'role' : 'user', 'content' : user_message})
+                        with st.spinner('Thinking...'):
+                            bot_reply = explain_answer(subject_selector, topic_selector, question, answer, st.session_state.chat_history)
+
+                        st.session_state.chat_history.append({'role' : 'assistant', 'content' : bot_reply})
+
+                    with chat_box:
+                        for message in st.session_state.chat_history:
+                            with st.chat_message(message['role']):
+                                st.markdown(message['content'])
+
+                    st.button(label = 'Got it now', key = 'got_it_button', width = 'stretch', on_click = exit_chat)
 
 
 # Create Tab
