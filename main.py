@@ -1,5 +1,5 @@
 import streamlit as st
-from backend import explain_answer, generate_flashcards, create_table, get_flashcard_data
+from backend import explain_answer, generate_flashcards, get_flashcard_data, get_subjects, get_specific_topics, get_all_topics
 
 def change_session_state():
     st.session_state.show = True
@@ -26,6 +26,9 @@ def exit_chat():
     next_card()
 
 
+SUBJECTS = [i[0] for i in get_subjects()]
+
+
 st.title('Flash, Flash 100 Yard Dash!', icon = '⚡')
 st.text('Turn your notes into flashcards with AI.')
 
@@ -36,10 +39,16 @@ study_tab, create_tab, progress_tab = st.tabs(['Study', 'Create', 'Progress'])
 with study_tab:
     col1, col2 = st.columns([1,1])
     with col1:
-        subject_selector = st.selectbox('Subject', ['Physics', 'Computing'], placeholder = 'Select a subject', index = None, key = 'subject_selector', width = 'stretch')
+        subject_selector = st.selectbox('Subject', SUBJECTS, placeholder = 'Select a subject', index = None, key = 'subject_selector', width = 'stretch')
 
     with col2:
-        topic_selector = st.selectbox('Topic', ['Kinematics', 'SQL Databases'], placeholder = 'Select a topic', index = None, key = 'topic_selector', width = 'stretch')
+        if subject_selector:
+            topics = [i[0] for i in get_specific_topics(subject_selector)]
+
+        else:
+            topics = [i[0] for i in get_all_topics()]
+
+        topic_selector = st.selectbox('Topic', topics, placeholder = 'Select a topic', index = None, key = 'topic_selector', width = 'stretch')
         
     flashcard = st.container(border = True, height = 200)
 

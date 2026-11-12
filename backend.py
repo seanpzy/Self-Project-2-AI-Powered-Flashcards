@@ -1,22 +1,16 @@
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain.agents import create_agent
-from langgraph.checkpoint.sqlite import SqliteSaver
-from langchain_tavily import TavilySearch 
 from dotenv import load_dotenv
 
-import gradio as gr 
-import uuid
 import sqlite3
 import random
-import os
 import json
 
 load_dotenv()
 
  # connect to the Gemini model
 LLM = ChatGoogleGenerativeAI(model = 'gemini-3.5-flash-lite')
-
 
 
 def get_notes(subject, topic):
@@ -57,9 +51,6 @@ def explain_answer(subject, topic, question, answer, chat_history):
 
     return content
 
-
-    
-  
 
 def generate_flashcards(subject, topic, notes):
 
@@ -130,6 +121,44 @@ def create_table():
     conn.commit()
 
     conn.close()
+
+
+def get_specific_topics(subject):
+    conn = sqlite3.connect('flashcards.db')
+    cur = conn.cursor()
+
+    topics = cur.execute("SELECT topic FROM decks WHERE subject = ?", (subject,))
+    
+    topics = list(topics)
+    conn.close()
+
+    return topics
+
+
+def get_all_topics():
+    conn = sqlite3.connect('flashcards.db')
+    cur = conn.cursor()
+
+    topics = cur.execute("SELECT topic FROM decks")
+    
+    topics = list(topics)
+    conn.close()
+
+    return topics
+    
+
+
+def get_subjects():
+    conn = sqlite3.connect('flashcards.db')
+    cur = conn.cursor()
+
+    subjects = cur.execute("SELECT subject FROM decks ")
+    
+    subjects = list(subjects)
+    conn.close()
+
+    return subjects
+
 
 
 if __name__ == '__main__':
