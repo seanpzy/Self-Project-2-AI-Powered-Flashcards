@@ -95,7 +95,7 @@ with study_tab:
                         knew_it_button = st.button(label = 'I knew it', icon = '✅', key = 'knew_it_button', width = 'stretch', on_click = next_card)
             
                     with col4:
-                        did_not_button = st.button(label = "I didn't", icon = '❌', key = 'did_not_button', width = 'stretch')
+                        did_not_button = st.button(label = "I didn't know it", icon = '❌', key = 'did_not_button', width = 'stretch', on_click = start_chat)
 
                 else:
                     question, answer = flashcard_data[st.session_state.counter]
@@ -104,7 +104,7 @@ with study_tab:
                         with st.spinner('Initialising your tutor...'):
                             bot_reply = explain_answer(subject_selector, topic_selector, question, answer, st.session_state.chat_history)
 
-                        st.session_state.chat.append({'role' : 'assistant', 'content' : bot_reply})
+                        st.session_state.chat_history.append({'role' : 'assistant', 'content' : bot_reply})
 
 
                     chat_box = st.container()

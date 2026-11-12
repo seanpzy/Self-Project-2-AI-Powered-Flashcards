@@ -14,30 +14,57 @@ import json
 
 load_dotenv()
 
-def next_question():
-    pass
+ # connect to the Gemini model
+LLM = ChatGoogleGenerativeAI(model = 'gemini-3.5-flash-lite')
 
 
-def explain_answer():
-    pass
 
 def get_notes(subject, topic):
+    """Get the notes of the chosen subject and topic"""
+
     conn = sqlite3.connect('flashcards.db')
-
     cur = conn.cursor()
-    cur.execute(f"SELECT notes FROM {subject} WHERE topic = ?", (topic,))
+    result = cur.execute("SELECT notes FROM decks WHERE subject = ? AND topic = ?", (subject, topic))
 
+    notes = list(result)[0][0]
     conn.close()
 
     
+    return notes
+
+
+
+def explain_answer(subject, topic, question, answer, chat_history):
+    notes = get_notes(subject, topic)
+
+    system_prompt = """
+    Pretend you are a teacher. Answer all the user's questions. 
+    If the user is asking you to explain a question from a topic he is studying, use the get_notes function to reference the notes.
+    Refer to the chat history that is part of the user's query for context every time the user asks a question. The last item in the chat history is the question the user is asking.
+    Answer the latest question the user is asking.
+    If the chat history is empty, explain the answer to a DEFAULT question. Both will be part of the user prompt. An empty chat history is as such: [].
+    """
+     
+
+    agent = create_agent(model = LLM, tools = [get_notes,], system_prompt = system_prompt)
+
+ 
+    user_query = f'Explain the answer to this question: {question}. The answer to the question was: {answer}. This is the DEFAULT question. This is the chat history: {chat_history}'
+    response = agent.invoke({'messages':[{'role' : 'user', 'content' : user_query}]})
+
+    # extract the model's response 
+    content = response['messages'][-1].text
+
+    return content
+
+
+    
+  
 
 def generate_flashcards(subject, topic, notes):
 
     conn = sqlite3.connect('flashcards.db')
     create_table()
-    
-    # connect to the Gemini model
-    llm = ChatGoogleGenerativeAI(model = 'gemini-3.5-flash-lite')
 
     system_prompt = """
     If the user is asking to generate flashcard questions from the school notes given, create a MINIMUM of 10 and a MAXIMUM of 30 questions using only the school notes.
@@ -45,11 +72,10 @@ def generate_flashcards(subject, topic, notes):
     If the user is asking to generate flashcard questions from the school notes given, your response should only be the list of questions. Do not add other sentences.
     If the user is asking to generate flashcard questions from the school notes given, return the questions with their corresponding answers in JSON format.
     This is an example for the output format: {'What is the formula for momentum?' : 'p = mv', 'What is the formula for average speed?' : 'Total distance / Total time'}
-    
     """
 
+    agent = create_agent(model = LLM, tools = [get_notes,], system_prompt = system_prompt) 
 
-    agent = create_agent(model = llm, system_prompt = system_prompt) 
     user_query = f'Generate flashcard questions from the following school notes: {notes}'
     response = agent.invoke({'messages':[{'role' : 'user', 'content' : user_query}]})
 
