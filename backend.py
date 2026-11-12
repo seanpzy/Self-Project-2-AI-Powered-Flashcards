@@ -3,6 +3,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain.agents import create_agent
 
 import sqlite3
+import random
 import os
 
 load_dotenv()
@@ -63,15 +64,21 @@ def get_flashcard_data(subject, topic):
     cur = conn.cursor()
     result = cur.execute(f"SELECT questions, answers FROM {subject} WHERE topic = ?", (topic,))
     result = list(result)
-    print(result)
+    #print(result)
 
+    # Extract the questions and asnwers and shuffle them so they are not always in the same ord
     questions = result[0][0].split(',')
     answers = result[0][1].split(',')
 
+    flashcards = dict(zip(questions, answers))
+    flashcards = list(flashcards.items())
+    #print(flashcards)
 
     conn.close()
 
-    return questions, answers
+    random.shuffle(flashcards)
+
+    return flashcards
 
 
 def create_table(subject):

@@ -7,6 +7,7 @@ def change_session_state():
 def next_card():
     if st.session_state.counter == max_length-1:
         st.session_state.counter = 0
+        flashcard.success("Congratulations! You've finshed all flashcards. Would you like to try another subject or topic?")
 
     else:
         st.session_state.counter += 1
@@ -33,11 +34,11 @@ with study_tab:
 
 
     if subject_selector and topic_selector:
-        questions, answers = get_flashcard_data(subject_selector, topic_selector)
+        flashcard_data = get_flashcard_data(subject_selector, topic_selector)
 
         if 'counter' not in st.session_state:
             st.session_state.counter = 0
-        max_length = len(questions)
+        max_length = len(flashcard_data)
 
         if max_length != 0:
             st.progress(value = st.session_state.counter / max_length, text = f'{st.session_state.counter}/{max_length} questions')
@@ -46,12 +47,12 @@ with study_tab:
             st.session_state.show = False
 
         if not st.session_state.show:
-            flashcard.subheader(questions[st.session_state.counter])
+            flashcard.subheader(flashcard_data[st.session_state.counter][0])
             show_answer = st.button(label = 'Show answer', icon = ':material/search:', width = 'stretch', key = 'show_answer_button', on_click = change_session_state)
 
         else:
             flashcard.empty()
-            flashcard.subheader(answers[st.session_state.counter])
+            flashcard.subheader(flashcard_data[st.session_state.counter][1])
            
 
             col3, col4 = st.columns([1,1])
@@ -61,6 +62,14 @@ with study_tab:
     
             with col4:
                 did_not_button = st.button(label = "I didn't", icon = '❌', key = 'did_not_button', width = 'stretch')
+
+    with st.chat_message('user'):
+        st.write('Hello')
+
+    with st.chat_message('assistant'):
+        st.write('Hi! How can i help you?')
+
+
 
 # Create Tab
 with create_tab: 
