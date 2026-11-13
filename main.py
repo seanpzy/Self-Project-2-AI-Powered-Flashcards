@@ -23,6 +23,9 @@ def start_chat():
 def exit_chat():
     st.session_state.chat = False
     st.session_state.chat_history = []
+
+    # Append the question the user did not understand to the end of st.session_state.flashcards so user can try again
+    st.session_state.flashcards.append(flashcard_data[st.session_state.counter])
     next_card()
 
 
