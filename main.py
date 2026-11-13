@@ -1,5 +1,5 @@
 import streamlit as st
-from backend import explain_answer, generate_flashcards, get_flashcard_data, get_subjects, get_specific_topics, get_all_topics, create_table
+from backend import explain_answer, generate_flashcards, get_flashcard_data, get_subjects, get_specific_topics, create_table
 
 def change_session_state():
     st.session_state.show = True
@@ -24,9 +24,12 @@ def exit_chat():
     st.session_state.chat = False
     st.session_state.chat_history = []
 
-    # Append the question the user did not understand to the end of st.session_state.flashcards so user can try again
-    st.session_state.flashcards.append(flashcard_data[st.session_state.counter])
-    next_card()
+    # Remove the flashcard the user did not understand from the deck
+    card = st.session_state.flashcards.pop(st.session_state.counter)
+
+    # Append the flashcard the user did not understand to the end of st.session_state.flashcards so user can try again
+    st.session_state.flashcards.append(card)
+    st.session_state.show = False
 
 
 create_table()
@@ -152,7 +155,7 @@ with st.spinner('Loading Page...'):
                 notes = st.session_state['notes']
                 result = generate_flashcards(subject, topic, notes)
 
-                if result == True:
+                if result == 'Deck already exists':
                     st.error('Oops! This topic already exists for this subject. Head over to the Edit tab to delete or edit your flashcards.')
 
                 elif result == 'Could not understand notes':
@@ -160,6 +163,9 @@ with st.spinner('Loading Page...'):
 
                 elif result == 'Empty fields':
                     st.error('Please do not leave empty fields.')
+
+                elif result == 'Could not generate flashcards':
+                    st.error('Sorry! We encountered some errors while generating your flashcards. Edit your notes or try again later.')
 
                 else:
                     st.write(result)

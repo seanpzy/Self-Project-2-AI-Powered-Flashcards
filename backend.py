@@ -1,7 +1,6 @@
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain.agents import create_agent
-from dotenv import load_dotenv
 
 import sqlite3
 import random
@@ -81,23 +80,45 @@ def generate_flashcards(subject, topic, notes):
 
         # extract the model's response 
         content = str(response['messages'][-1].text)
-        print(content)
 
-        if validate_model_response(content) == 'Valid':
+        validated, formatted_content = validate_model_response(content)
+
+        if validated == True:
             # insert questions and answers into the database
-            conn.execute("INSERT INTO decks (subject, topic, cards, notes) VALUES (?, ?, ?, ?)", (formatted_subject, formatted_topic, content, notes))
-
+            conn.execute("""INSERT INTO decks (subject, topic, cards, notes) 
+                            VALUES (?, ?, ?, ?)""", 
+                            (formatted_subject, formatted_topic, formatted_content, notes))
+            
             conn.commit()
-
             conn.close()
 
             return 'Flashcards created!'
 
-        else:
-            return 'Could not understand notes'
+        elif validated == None:
+            # Try to get the model to generate the flashcards in the JSON string format another 2 times
+            for i in range(2):
+                user_query = f'Generate flashcard questions from the following school notes: {notes}. Make sure you follow the correct output format.'
+                response = agent.invoke({'messages':[{'role' : 'user', 'content' : user_query}]})
+
+                content = str(response['messages'][-1].text)
+
+                validated, formatted_content = validate_model_response(content)
+
+                if validated == True:
+                    # Insert flashcards into the database if it successfully generates the response in JSON string format
+                    conn.execute("""INSERT INTO decks (subject, topic, cards, notes) 
+                                    VALUES (?, ?, ?, ?)""", 
+                                    (formatted_subject, formatted_topic, formatted_content, notes))
+                    conn.commit()
+                    conn.close()
+        
+                    return 'Flashcards created!'
+                
+            # Model could not generate the flashcards in JSON string format
+            return 'Could not generate flashcards'
 
     else:
-        return True
+        return 'Deck already exists'
 
     
 def get_flashcard_data(subject, topic):
@@ -133,7 +154,6 @@ def create_table():
                     )""")
 
     conn.commit()
-
     conn.close()
 
 
@@ -159,7 +179,6 @@ def get_all_topics():
     return topics
     
 
-
 def get_subjects():
     conn = sqlite3.connect('flashcards.db')
 
@@ -179,7 +198,6 @@ def validate_decks(subject, topic):
                                 WHERE decks.subject = ? AND decks.topic = ?)""", (subject, topic))
 
     result = cur.fetchone()
-
     conn.close()
 
     # Return True if the record already exists and False if it does not
@@ -193,11 +211,30 @@ def validate_decks(subject, topic):
 def validate_model_response(response):
     """Checks if the model returns a response in the correct JSON string format."""
     try:
-        json.loads(response)
-        return 'Valid'
+        # Extract only the start and end of the JSON string 
+        # In case the model returned addtional sentences before or after the JSON strong
+        start = response.find('{')
+        end = response.rfind('}')
+
+        if start == -1 or end == -1:
+            return (None, None)
+        formatted_response = response[start:end+1]
+
+        formatted_response = json.loads(formatted_response)
+
+        # Check for empty response
+        if len(formatted_response) == 0:
+            return (None, None)
+
+        # Check that each value in the key value pair is a string
+        for key in formatted_response.keys():
+            if type(formatted_response[key]) != str:
+                return (None, None)
+            
+        return (True, json.dumps(formatted_response))
 
     except json.decoder.JSONDecodeError:
-        return False
+        return (None, None)
     
 
 def validate_user_input(subject, topic, notes):
@@ -210,5 +247,5 @@ def validate_user_input(subject, topic, notes):
 
 
 if __name__ == '__main__':
-    validate_decks('Computing', 'SQL Databases')
+    validate_decks('COMPUTING', 'SQL DATABASES')
    
