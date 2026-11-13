@@ -1,5 +1,6 @@
 from create import generate_flashcards, create_table
 from study import explain_answer, get_flashcard_data, get_subjects, get_specific_topics
+from edit import display_cards
 
 import streamlit as st
 
@@ -171,4 +172,39 @@ with st.spinner('Loading Page...'):
 
                 else:
                     st.write(result)
+
+
+    with edit_tab:
+        col7, col8 = st.columns([1, 1])
+
+        with col7:
+            edit_subject_selector = st.selectbox('Subject', SUBJECTS, index = None, placeholder = 'Select a subject...', width = 'stretch', key = 'edit_subject')
+
+        with col8:
+            if edit_subject_selector:
+                topics = [i[0] for i in get_specific_topics(edit_subject_selector)]
+
+            else:
+                topics = []
+
+            edit_topic_selector = st.selectbox('Topic', topics, index = None, placeholder = 'Select a topic...', width = 'stretch', key = 'edit_topic')
+
+        if edit_subject_selector and edit_topic_selector:
+            df = display_cards(edit_subject_selector, edit_topic_selector)
+            df['Selected'] = False
+            df = df[['Selected', 'Question', 'Answer']]
+
+            with st.form:
+                edited_df = st.data_editor(df, num_rows = 'fixed', 
+                                        column_config = {'Selected': st.column_config.CheckboxColumn('Selected', default = False)}, 
+                                        hide_index = False, key = 'edit_table')
+
+                save_edits_button = st.form_submit_button(label = 'Save Changes', key = 'save_edits', width = 'stretch')
+
+            
+
+
+
+
+st.session_state
     
