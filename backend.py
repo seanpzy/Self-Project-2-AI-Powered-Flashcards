@@ -64,25 +64,31 @@ def generate_flashcards(subject, topic, notes):
         If the user is asking to generate flashcard questions from the school notes given, your response should only be the list of questions. Do not add other sentences.
         If the user is asking to generate flashcard questions from the school notes given, always return the questions with their corresponding answers in JSON string format.
         This is an example for the output format: {'What is the formula for momentum?' : 'p = mv', 'What is the formula for average speed?' : 'Total distance / Total time'}
+        If you are unable to generate flashcards from the user notes, output a single word: False
         """
 
-        agent = create_agent(model = LLM, tools = [get_notes,], system_prompt = system_prompt) 
+        agent = create_agent(model = LLM, system_prompt = system_prompt) 
         user_query = f'Generate flashcard questions from the following school notes: {notes}'
         response = agent.invoke({'messages':[{'role' : 'user', 'content' : user_query}]})
 
 
         # extract the model's response 
         content = response['messages'][-1].text
+        print(content)
+        print(type(content))
 
+        if validate_model_response(content):
+            # insert questions and answers into the database
+            conn.execute("INSERT INTO decks (subject, topic, cards, notes) VALUES (?, ?, ?, ?)", (subject, topic, content, notes))
 
-        # insert questions and answers into the database
-        conn.execute("INSERT INTO decks (subject, topic, cards, notes) VALUES (?, ?, ?, ?)", (subject, topic, content, notes))
+            conn.commit()
 
-        conn.commit()
+            conn.close()
 
-        conn.close()
+            return 'Flashcards created!'
 
-        return 'Flashcards created!'
+        else:
+            return 'Could not understand notes'
 
     else:
         return True
@@ -177,6 +183,15 @@ def validate_decks(subject, topic):
     else:
         return False
 
+
+def validate_model_response(response):
+    """Checks if the model returns a response in the correct JSON string format."""
+    try:
+        json.loads(response)
+        return True
+
+    except json.decoder.JSONDecodeError:
+        return False
 
 
 if __name__ == '__main__':

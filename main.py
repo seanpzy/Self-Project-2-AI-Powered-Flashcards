@@ -160,8 +160,11 @@ with st.spinner('Loading Page...'):
                 notes = st.session_state['notes']
                 result = generate_flashcards(subject, topic, notes)
 
-                if result:
+                if result == True:
                     st.error('Oops! This topic already exists for this subject. Head over to the Edit tab to delete or edit your flashcards.')
+
+                elif result == 'Could not understand notes':
+                    st.error('Sorry! We could not understand your notes. Please upload a valid set of notes.')
 
                 else:
                     st.write(result)
