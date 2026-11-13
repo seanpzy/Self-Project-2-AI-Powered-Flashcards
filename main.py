@@ -47,7 +47,7 @@ with st.spinner('Loading Page...'):
                 topics = [i[0] for i in get_specific_topics(subject_selector)]
 
             else:
-                topics = [i[0] for i in get_all_topics()]
+                topics = []
 
             topic_selector = st.selectbox('Topic', topics, placeholder = 'Select a topic', index = None, key = 'topic_selector', width = 'stretch')
             
@@ -165,6 +165,9 @@ with st.spinner('Loading Page...'):
 
                 elif result == 'Could not understand notes':
                     st.error('Sorry! We could not understand your notes. Please upload a valid set of notes.')
+
+                elif result == 'Empty fields':
+                    st.error('Please do not leave empty fields.')
 
                 else:
                     st.write(result)
