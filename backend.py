@@ -17,10 +17,10 @@ def get_notes(subject, topic):
     """Get the notes of the chosen subject and topic"""
 
     conn = sqlite3.connect('flashcards.db')
-    cur = conn.cursor()
-    result = cur.execute("SELECT notes FROM decks WHERE subject = ? AND topic = ?", (subject, topic))
+    cur = conn.execute("SELECT notes FROM decks WHERE subject = ? AND topic = ?", (subject, topic))
+    result = cur.fetchall()
 
-    notes = list(result)[0][0]
+    notes = result[0][0]
     conn.close()
 
     
@@ -43,7 +43,7 @@ def explain_answer(subject, topic, question, answer, chat_history):
     agent = create_agent(model = LLM, tools = [get_notes,], system_prompt = system_prompt)
 
  
-    user_query = f'Explain the answer to this question: {question}. The answer to the question was: {answer}. This is the DEFAULT question. This is the chat history: {chat_history}'
+    user_query = f'Explain the answer to this question: {question}. The answer to the question was: {answer}. This is the DEFAULT question. This is the chat history: {chat_history}. These are the school notes: {notes}'
     response = agent.invoke({'messages':[{'role' : 'user', 'content' : user_query}]})
 
     # extract the model's response 
@@ -53,47 +53,49 @@ def explain_answer(subject, topic, question, answer, chat_history):
 
 
 def generate_flashcards(subject, topic, notes):
+    deck_exists = validate_decks(subject, topic)
 
-    conn = sqlite3.connect('flashcards.db')
-    create_table()
+    if not deck_exists:
+        conn = sqlite3.connect('flashcards.db')
+        
+        system_prompt = """
+        If the user is asking to generate flashcard questions from the school notes given, create a MINIMUM of 10 and a MAXIMUM of 30 questions using only the school notes.
+        If the user is asking to generate flashcard questions from the school notes given, use only the content from the school notes.
+        If the user is asking to generate flashcard questions from the school notes given, your response should only be the list of questions. Do not add other sentences.
+        If the user is asking to generate flashcard questions from the school notes given, always return the questions with their corresponding answers in JSON string format.
+        This is an example for the output format: {'What is the formula for momentum?' : 'p = mv', 'What is the formula for average speed?' : 'Total distance / Total time'}
+        """
 
-    system_prompt = """
-    If the user is asking to generate flashcard questions from the school notes given, create a MINIMUM of 10 and a MAXIMUM of 30 questions using only the school notes.
-    If the user is asking to generate flashcard questions from the school notes given, use only the content from the school notes.
-    If the user is asking to generate flashcard questions from the school notes given, your response should only be the list of questions. Do not add other sentences.
-    If the user is asking to generate flashcard questions from the school notes given, return the questions with their corresponding answers in JSON format.
-    This is an example for the output format: {'What is the formula for momentum?' : 'p = mv', 'What is the formula for average speed?' : 'Total distance / Total time'}
-    """
-
-    agent = create_agent(model = LLM, tools = [get_notes,], system_prompt = system_prompt) 
-
-    user_query = f'Generate flashcard questions from the following school notes: {notes}'
-    response = agent.invoke({'messages':[{'role' : 'user', 'content' : user_query}]})
-
-    # extract the model's response 
-    content = response['messages'][-1].text
-    #print(content)
+        agent = create_agent(model = LLM, tools = [get_notes,], system_prompt = system_prompt) 
+        user_query = f'Generate flashcard questions from the following school notes: {notes}'
+        response = agent.invoke({'messages':[{'role' : 'user', 'content' : user_query}]})
 
 
-    # insert questions and answers into the database
-    conn.execute("INSERT INTO decks (subject, topic, cards, notes) VALUES (?, ?, ?, ?)", (subject, topic, content, notes))
+        # extract the model's response 
+        content = response['messages'][-1].text
 
-    conn.commit()
 
-    conn.close()
+        # insert questions and answers into the database
+        conn.execute("INSERT INTO decks (subject, topic, cards, notes) VALUES (?, ?, ?, ?)", (subject, topic, content, notes))
 
-    return 'Flashcards created!'
+        conn.commit()
+
+        conn.close()
+
+        return 'Flashcards created!'
+
+    else:
+        return True
 
     
 def get_flashcard_data(subject, topic):
     conn = sqlite3.connect('flashcards.db')
 
-    cur = conn.cursor()
-    result = cur.execute("SELECT cards FROM decks WHERE subject = ? AND topic = ?", (subject, topic))
+    cur = conn.execute("SELECT cards FROM decks WHERE subject = ? AND topic = ?", (subject, topic))
+    result = cur.fetchall()
 
     try:
-        result = list(result)[0][0]
-
+        result = result[0][0]
         flashcards = list(json.loads(result).items())
 
         random.shuffle(flashcards)
@@ -125,11 +127,10 @@ def create_table():
 
 def get_specific_topics(subject):
     conn = sqlite3.connect('flashcards.db')
-    cur = conn.cursor()
+    cur = conn.execute("SELECT topic FROM decks WHERE subject = ?", (subject,))
 
-    topics = cur.execute("SELECT topic FROM decks WHERE subject = ?", (subject,))
+    topics = cur.fetchall()
     
-    topics = list(topics)
     conn.close()
 
     return topics
@@ -137,11 +138,10 @@ def get_specific_topics(subject):
 
 def get_all_topics():
     conn = sqlite3.connect('flashcards.db')
-    cur = conn.cursor()
 
-    topics = cur.execute("SELECT topic FROM decks")
+    cur = conn.execute("SELECT topic FROM decks")
     
-    topics = list(topics)
+    topics = cur.fetchall()
     conn.close()
 
     return topics
@@ -150,18 +150,35 @@ def get_all_topics():
 
 def get_subjects():
     conn = sqlite3.connect('flashcards.db')
-    cur = conn.cursor()
 
-    subjects = cur.execute("SELECT subject FROM decks ")
+    cur = conn.execute("SELECT subject FROM decks ")
     
-    subjects = list(subjects)
+    subjects = cur.fetchall()
     conn.close()
 
     return subjects
 
 
+def validate_decks(subject, topic):
+    conn = sqlite3.connect('flashcards.db')
+    cur = conn.execute("""SELECT topic FROM decks WHERE EXISTS (
+                                SELECT 1
+                                FROM decks
+                                WHERE decks.subject = ? AND decks.topic = ?)""", (subject, topic))
+
+    result = cur.fetchone()
+
+    conn.close()
+
+    # Return True if the record already exists and False if it does not
+    if result:
+        return True
+
+    else:
+        return False
+
+
 
 if __name__ == '__main__':
-    result = get_flashcard_data('Computing', 'SQL Databases')
-    print(result)
+    validate_decks('Computing', 'SQL Databases')
    
