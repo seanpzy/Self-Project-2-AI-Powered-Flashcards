@@ -54,10 +54,13 @@ def explain_answer(subject, topic, question, answer, chat_history):
 
 
 def generate_flashcards(subject, topic, notes):
-    deck_exists = validate_decks(subject, topic)
+    formatted_subject = subject.strip().upper()
+    formatted_topic = topic.strip().upper()
+
+    deck_exists = validate_decks(formatted_subject, formatted_topic)
 
     if not deck_exists:
-        if validate_user_input(subject, topic, notes) == 'Empty fields':
+        if validate_user_input(formatted_subject, formatted_topic, notes) == 'Empty fields':
             return 'Empty fields'
         
         conn = sqlite3.connect('flashcards.db')
@@ -82,7 +85,7 @@ def generate_flashcards(subject, topic, notes):
 
         if validate_model_response(content) == 'Valid':
             # insert questions and answers into the database
-            conn.execute("INSERT INTO decks (subject, topic, cards, notes) VALUES (?, ?, ?, ?)", (subject, topic, content, notes))
+            conn.execute("INSERT INTO decks (subject, topic, cards, notes) VALUES (?, ?, ?, ?)", (formatted_subject, formatted_topic, content, notes))
 
             conn.commit()
 
@@ -200,8 +203,10 @@ def validate_model_response(response):
 def validate_user_input(subject, topic, notes):
     subject, topic, notes = subject.strip(), topic.strip(), notes.strip()
 
+    # Check if user left any field empty
     if subject == '' or topic == '' or notes == '':
         return 'Empty fields'
+    
 
 
 if __name__ == '__main__':
