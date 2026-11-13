@@ -118,7 +118,7 @@ def get_flashcard_data(subject, topic):
         return flashcards
 
     except IndexError:
-        return 'No such topic or subject'
+        return []
 
 
 def create_table():

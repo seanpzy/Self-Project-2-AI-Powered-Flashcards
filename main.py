@@ -74,68 +74,57 @@ with st.spinner('Loading Page...'):
 
             flashcard_data = st.session_state.flashcards
             
-            if flashcard_data == 'No such topic or subject':
-                flashcard.error('Oops! This topic does not exist in this subject.')
+            max_length = len(flashcard_data)
+
+            if max_length != 0:
+                st.progress(value = st.session_state.counter / max_length, text = f'{st.session_state.counter}/{max_length} questions')
+
+            if st.session_state.get('finished'):
+                flashcard.success("Congratulations! You've finshed all flashcards. Would you like to try another subject or topic?")
+
+            if not st.session_state.show:
+                flashcard.subheader(flashcard_data[st.session_state.counter][0])
+                show_answer = st.button(label = 'Show answer', icon = ':material/search:', width = 'stretch', key = 'show_answer_button', on_click = change_session_state)
 
             else:
+                flashcard.subheader(flashcard_data[st.session_state.counter][1])
 
-                if 'counter' not in st.session_state:
-                    st.session_state.counter = 0
-                max_length = len(flashcard_data)
+                if not st.session_state.chat:
 
-                if max_length != 0:
-                    st.progress(value = st.session_state.counter / max_length, text = f'{st.session_state.counter}/{max_length} questions')
+                    col3, col4 = st.columns([1,1])
 
-                if 'show' not in st.session_state:
-                    st.session_state.show = False
-
-                if st.session_state.get('finished'):
-                    flashcard.success("Congratulations! You've finshed all flashcards. Would you like to try another subject or topic?")
-
-                if not st.session_state.show:
-                    flashcard.subheader(flashcard_data[st.session_state.counter][0])
-                    show_answer = st.button(label = 'Show answer', icon = ':material/search:', width = 'stretch', key = 'show_answer_button', on_click = change_session_state)
+                    with col3:
+                        knew_it_button = st.button(label = 'I knew it', icon = '✅', key = 'knew_it_button', width = 'stretch', on_click = next_card)
+            
+                    with col4:
+                        did_not_button = st.button(label = "I didn't know it", icon = '❌', key = 'did_not_button', width = 'stretch', on_click = start_chat)
 
                 else:
-                    flashcard.empty()
-                    flashcard.subheader(flashcard_data[st.session_state.counter][1])
+                    question, answer = flashcard_data[st.session_state.counter]
 
-                    if not st.session_state.chat:
+                    if not st.session_state.chat_history:
+                        with st.spinner('Initialising your tutor...'):
+                            bot_reply = explain_answer(subject_selector, topic_selector, question, answer, st.session_state.chat_history)
 
-                        col3, col4 = st.columns([1,1])
-
-                        with col3:
-                            knew_it_button = st.button(label = 'I knew it', icon = '✅', key = 'knew_it_button', width = 'stretch', on_click = next_card)
-                
-                        with col4:
-                            did_not_button = st.button(label = "I didn't know it", icon = '❌', key = 'did_not_button', width = 'stretch', on_click = start_chat)
-
-                    else:
-                        question, answer = flashcard_data[st.session_state.counter]
-
-                        if not st.session_state.chat_history:
-                            with st.spinner('Initialising your tutor...'):
-                                bot_reply = explain_answer(subject_selector, topic_selector, question, answer, st.session_state.chat_history)
-
-                            st.session_state.chat_history.append({'role' : 'assistant', 'content' : bot_reply})
+                        st.session_state.chat_history.append({'role' : 'assistant', 'content' : bot_reply})
 
 
-                        chat_box = st.container()
-                        user_message = st.chat_input('Write a message...', key = 'user_input')
+                    chat_box = st.container()
+                    user_message = st.chat_input('Write a message...', key = 'user_input')
 
-                        if user_message:
-                            st.session_state.chat_history.append({'role' : 'user', 'content' : user_message})
-                            with st.spinner('Thinking...'):
-                                bot_reply = explain_answer(subject_selector, topic_selector, question, answer, st.session_state.chat_history)
+                    if user_message:
+                        st.session_state.chat_history.append({'role' : 'user', 'content' : user_message})
+                        with st.spinner('Thinking...'):
+                            bot_reply = explain_answer(subject_selector, topic_selector, question, answer, st.session_state.chat_history)
 
-                            st.session_state.chat_history.append({'role' : 'assistant', 'content' : bot_reply})
+                        st.session_state.chat_history.append({'role' : 'assistant', 'content' : bot_reply})
 
-                        with chat_box:
-                            for message in st.session_state.chat_history:
-                                with st.chat_message(message['role']):
-                                    st.markdown(message['content'])
+                    with chat_box:
+                        for message in st.session_state.chat_history:
+                            with st.chat_message(message['role']):
+                                st.markdown(message['content'])
 
-                        st.button(label = 'Got it now', key = 'got_it_button', width = 'stretch', on_click = exit_chat)
+                    st.button(label = 'Got it now', key = 'got_it_button', width = 'stretch', on_click = exit_chat)
 
 
     # Create Tab
@@ -174,8 +163,4 @@ with st.spinner('Loading Page...'):
 
                 else:
                     st.write(result)
-        
-
-
-
-    st.session_state
+    
