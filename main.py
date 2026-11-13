@@ -1,5 +1,7 @@
+from create import generate_flashcards, create_table
+from study import explain_answer, get_flashcard_data, get_subjects, get_specific_topics
+
 import streamlit as st
-from backend import explain_answer, generate_flashcards, get_flashcard_data, get_subjects, get_specific_topics, create_table
 
 def change_session_state():
     st.session_state.show = True
@@ -39,7 +41,7 @@ with st.spinner('Loading Page...'):
     st.title('Flash, Flash 100 Yard Dash!', icon = '⚡')
     st.text('Turn your notes into flashcards with AI.')
 
-    study_tab, create_tab = st.tabs(['Study', 'Create'])
+    study_tab, create_tab, edit_tab = st.tabs(['Study', 'Create', 'Edit'])
 
 
     # Study Tab
