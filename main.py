@@ -1,6 +1,6 @@
 from create import generate_flashcards, create_table
 from study import explain_answer, get_flashcard_data, get_subjects, get_specific_topics
-from edit import display_cards, update_cards, delete_cards
+from edit import display_cards, update_cards, delete_cards, update_names
 
 import streamlit as st
 import time
@@ -50,7 +50,8 @@ with st.spinner('Loading Page...'):
     with study_tab:
         col1, col2 = st.columns([1,1])
         with col1:
-            subject_selector = st.selectbox('Subject', SUBJECTS, placeholder = 'Select a subject', index = None, key = 'subject_selector', width = 'stretch')
+            subject_selector = st.selectbox('Subject', SUBJECTS, placeholder = 'Select a subject', 
+                                            index = None, key = 'subject_selector', width = 'stretch')
 
         with col2:
             if subject_selector:
@@ -59,7 +60,8 @@ with st.spinner('Loading Page...'):
             else:
                 topics = []
 
-            topic_selector = st.selectbox('Topic', topics, placeholder = 'Select a topic', index = None, key = 'topic_selector', width = 'stretch')
+            topic_selector = st.selectbox('Topic', topics, placeholder = 'Select a topic', 
+                                          index = None, key = 'topic_selector', width = 'stretch')
             
         flashcard = st.container(border = True, height = 200)
 
@@ -183,37 +185,69 @@ with st.spinner('Loading Page...'):
         col7, col8 = st.columns([1, 1])
 
         with col7:
-            edit_subject_selector = st.selectbox('Subject', SUBJECTS, index = None, placeholder = 'Select a subject...', width = 'stretch', key = 'edit_subject')
+            delete_subject_selector = st.selectbox('Subject', SUBJECTS, index = None, placeholder = 'Select a subject...', 
+                                                   width = 'stretch', key = 'delete_subject')
 
         with col8:
-            if edit_subject_selector:
-                topics = [i[0] for i in get_specific_topics(edit_subject_selector)]
+            if delete_subject_selector:
+                topics = [i[0] for i in get_specific_topics(delete_subject_selector)]
 
             else:
                 topics = []
 
-            edit_topic_selector = st.selectbox('Topic', topics, index = None, placeholder = 'Select a topic...', width = 'stretch', key = 'edit_topic')
+            delete_topic_selector = st.selectbox('Topic', topics, index = None, placeholder = 'Select a topic...', 
+                                                 width = 'stretch', key = 'delete_topic')
 
-        if edit_subject_selector and edit_topic_selector:
-            df = display_cards(edit_subject_selector, edit_topic_selector)
+        if delete_subject_selector and delete_topic_selector:
+
+            with st.form('Edit subject and topic', border = True):
+                col9, col10  = st.columns([1, 1])
+                with col9:
+                    edit_subject_box = st.text_input(label = 'Subject to edit', value = delete_subject_selector, 
+                                                     width = 'stretch', key = 'edit_subject')
+
+                with col10:
+                    edit_topic_box = st.text_input(label = 'Topic to edit', value = delete_topic_selector, 
+                                                   width = 'stretch', key = 'edit_topic')
+
+                update = st.form_submit_button(label = 'Save changes', key = 'update')
+
+                if update:
+                    result = update_names(edit_subject_box, edit_topic_box, delete_subject_selector, delete_topic_selector)
+                    if result == False:
+                        st.error('Cannot have blank inputs')
+
+                    elif result == None:
+                        st.error('Deck already exists!')
+
+                    else:
+                        st.success('Changes saved!')
+                        time.sleep(2)
+                        st.rerun()
+
+
+
+            df = display_cards(delete_subject_selector, delete_topic_selector)
             df['Selected'] = False
             df = df[['Selected', 'Question', 'Answer']]
 
             table_df = st.data_editor(df, num_rows = 'fixed', 
                                     column_config = {'Selected': st.column_config.CheckboxColumn('Selected', default = False)}, 
-                                    hide_index = False, key = 'edit_table')
+                                    hide_index = False, width = 1400, height = 400, key = 'edit_table')
 
-            col9, col10 = st.columns([1, 1])
+            col11, col12 = st.columns([1, 1])
 
-            with col9:
-                delete_button = st.button(label = 'Delete', key = 'delete', width = 'stretch')
+            with col11:
+                delete_button = st.button(label = 'Delete', key = 'delete', width = 'stretch', 
+                                          help = 'Click the checkboxes of the cards you want to delete and press Delete.')
 
-            with col10:
-                save_edits_button = st.button(label = 'Save Changes', key = 'save_edits', width = 'stretch')
+            with col12:
+                save_edits_button = st.button(label = 'Save Edits', key = 'save_edits', width = 'stretch', 
+                                              help = 'Edit your cards in the table and press Save Edits.')
 
             if save_edits_button:
                 edited_df = table_df[['Question', 'Answer']]
-                result = update_cards(edited_df, st.session_state.edit_subject, st.session_state.edit_topic)
+                result = update_cards(edited_df, st.session_state.delete_subject, st.session_state.delete_topic)
                 if result == True:
                     st.success('Changes saved')
                     
@@ -225,12 +259,12 @@ with st.spinner('Loading Page...'):
 
             @st.dialog('Are you sure you want to delete these cards?')
             def confirm_deletion():
-                    col11, col12 = st.columns([1, 1])
+                    col13, col14 = st.columns([1, 1])
 
-                    with col11:
+                    with col13:
                         yes = st.button(label = 'Yes', width = 'stretch', key = 'yes_button')
 
-                    with col12:
+                    with col14:
                         no = st.button(label = 'No', width = 'stretch', key = 'no_button')
 
                     if no:
@@ -238,7 +272,7 @@ with st.spinner('Loading Page...'):
                         
                     if yes:
                         with st.spinner('Deleting cards...'):
-                            delete_cards(table_df, st.session_state.edit_subject, st.session_state.edit_topic)
+                            delete_cards(table_df, delete_subject_selector, delete_topic_selector)
                             time.sleep(1)
 
                         st.success('Successfully deleted cards')
@@ -247,6 +281,8 @@ with st.spinner('Loading Page...'):
 
             if delete_button:
                 confirm_deletion()
+
+
                                   
 st.session_state
     

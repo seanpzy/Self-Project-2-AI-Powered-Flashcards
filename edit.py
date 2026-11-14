@@ -1,3 +1,5 @@
+from create import validate_decks
+
 import pandas as pd
 import sqlite3
 import json
@@ -14,7 +16,6 @@ def display_cards(subject, topic):
     conn.close()
 
     return df
-
 
 
 def update_cards(df, subject, topic):
@@ -67,6 +68,9 @@ def delete_cards(df, subject, topic):
             if edited_deck[i][1:] != current_deck[i]:
                 to_delete.append(current_deck[i])
 
+            else:
+                to_delete.append(current_deck[i])
+
     if len(to_delete) > 0:
         for card in to_delete:
             current_deck.remove(card)
@@ -79,7 +83,30 @@ def delete_cards(df, subject, topic):
     conn.close()
 
     return 
-    
+
+
+def update_names(new_subject, new_topic, subject, topic):
+
+    new_subject = new_subject.strip().upper()
+    new_topic = new_topic.strip().upper()
+
+    created = validate_decks(new_subject, new_topic)
+    if created == True:
+        return None
+
+    if new_subject.strip() == '' or new_topic.strip() == '':
+        return False 
+
+    conn = sqlite3.connect('flashcards.db')
+
+    conn.execute("""UPDATE decks 
+                    SET subject = ?, topic = ? WHERE subject = ? AND topic = ?""", 
+                    (new_subject, new_topic, subject, topic))
+
+    conn.commit()
+    conn.close()
+
+    return True
 
 
 
