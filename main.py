@@ -1,8 +1,9 @@
 from create import generate_flashcards, create_table
 from study import explain_answer, get_flashcard_data, get_subjects, get_specific_topics
-from edit import display_cards, update_cards
+from edit import display_cards, update_cards, delete_cards
 
 import streamlit as st
+import time
 
 def change_session_state():
     st.session_state.show = True
@@ -197,20 +198,52 @@ with st.spinner('Loading Page...'):
             table_df = st.data_editor(df, num_rows = 'fixed', 
                                     column_config = {'Selected': st.column_config.CheckboxColumn('Selected', default = False)}, 
                                     hide_index = False, key = 'edit_table')
-            
-            save_edits_button = st.button(label = 'Save Changes', key = 'save_edits', width = 'stretch')
+
+            col9, col10 = st.columns([1, 1])
+
+            with col9:
+                delete_button = st.button(label = 'Delete', key = 'delete', width = 'stretch')
+
+            with col10:
+                save_edits_button = st.button(label = 'Save Changes', key = 'save_edits', width = 'stretch')
 
             if save_edits_button:
                 edited_df = table_df[['Question', 'Answer']]
                 result = update_cards(edited_df, st.session_state.edit_subject, st.session_state.edit_topic)
                 if result == True:
                     st.success('Changes saved')
+                    st.session_state.save_edits = False
 
                 else:
                     st.error(f'You left some items blank at questions {result}. Please check your edits again.')
-            
+                    st.session_state.save_edits = False
+
+
+            @st.dialog('Are you sure you want to delete these cards?')
+            def confirm_deletion():
+                    col11, col12 = st.columns([1, 1])
+
+                    with col11:
+                        yes = st.button(label = 'Yes', width = 'stretch', key = 'yes_button')
+
+                    with col12:
+                        no = st.button(label = 'No', width = 'stretch', key = 'no_button')
+
+                    if no:
+                        st.rerun()
                         
-                        
-            
+                    if yes:
+                        with st.spinner('Deleting cards...'):
+                            delete_cards(table_df, st.session_state.edit_subject, st.session_state.edit_topic)
+                            time.sleep(2)
+                        st.success('Successfully deleted cards')
+                        time.sleep(2)
+                        st.rerun()
+
+                    return True
+
+            if delete_button:
+                confirm_deletion()
+                     
 st.session_state
     

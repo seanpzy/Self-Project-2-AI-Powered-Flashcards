@@ -48,4 +48,27 @@ def validate_updated_cards(cards):
     return index
 
 
+def delete_cards(df, subject, topic):
+    cards = list(df.itertuples(index = False, name = None))
+    updated_cards = []
+
+    for card in cards:
+        if card[0] == False:
+            updated_cards.append(card[1:])
+
+    updated_cards = json.dumps(dict(updated_cards))
+
+    conn = sqlite3.connect('flashcards.db')
+
+    conn.execute("""UPDATE decks 
+                    SET cards = ? WHERE subject = ? AND topic = ?""", (updated_cards, subject, topic))
+
+    conn.commit()
+    conn.close()
+
+    return 
+    
+
+
+
 
