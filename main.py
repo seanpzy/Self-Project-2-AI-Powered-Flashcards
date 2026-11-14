@@ -72,6 +72,7 @@ with st.spinner('Loading Page...'):
                 with flashcard.spinner():
                     st.session_state.flashcards = get_flashcard_data(subject_selector, topic_selector)
 
+
                 st.session_state.current_deck = selected_deck
                 st.session_state.counter = 0
                 st.session_state.show = False
@@ -80,58 +81,61 @@ with st.spinner('Loading Page...'):
                 st.session_state.chat_history = []
 
             flashcard_data = st.session_state.flashcards
+            if flashcard_data == []:
+                 flashcard.subheader('This deck is empty')
             
-            max_length = len(flashcard_data)
-
-            if max_length != 0:
-                st.progress(value = st.session_state.counter / max_length, text = f'{st.session_state.counter}/{max_length} questions')
-
-            if st.session_state.get('finished'):
-                flashcard.success("Congratulations! You've finshed all flashcards. Would you like to try another subject or topic?")
-
-            if not st.session_state.show:
-                flashcard.subheader(flashcard_data[st.session_state.counter][0])
-                show_answer = st.button(label = 'Show answer', icon = ':material/search:', width = 'stretch', key = 'show_answer_button', on_click = change_session_state)
-
             else:
-                flashcard.subheader(flashcard_data[st.session_state.counter][1])
+                max_length = len(flashcard_data)
 
-                if not st.session_state.chat:
+                if max_length != 0:
+                    st.progress(value = st.session_state.counter / max_length, text = f'{st.session_state.counter}/{max_length} questions')
 
-                    col3, col4 = st.columns([1,1])
+                if st.session_state.get('finished'):
+                    flashcard.success("Congratulations! You've finshed all flashcards. Would you like to try another subject or topic?")
 
-                    with col3:
-                        knew_it_button = st.button(label = 'I knew it', icon = '✅', key = 'knew_it_button', width = 'stretch', on_click = next_card)
-            
-                    with col4:
-                        did_not_button = st.button(label = "I didn't know it", icon = '❌', key = 'did_not_button', width = 'stretch', on_click = start_chat)
+                if not st.session_state.show:
+                    flashcard.subheader(flashcard_data[st.session_state.counter][0])
+                    show_answer = st.button(label = 'Show answer', icon = ':material/search:', width = 'stretch', key = 'show_answer_button', on_click = change_session_state)
 
                 else:
-                    question, answer = flashcard_data[st.session_state.counter]
+                    flashcard.subheader(flashcard_data[st.session_state.counter][1])
 
-                    if not st.session_state.chat_history:
-                        with st.spinner('Initialising your tutor...'):
-                            bot_reply = explain_answer(subject_selector, topic_selector, question, answer, st.session_state.chat_history)
+                    if not st.session_state.chat:
 
-                        st.session_state.chat_history.append({'role' : 'assistant', 'content' : bot_reply})
+                        col3, col4 = st.columns([1,1])
+
+                        with col3:
+                            knew_it_button = st.button(label = 'I knew it', icon = '✅', key = 'knew_it_button', width = 'stretch', on_click = next_card)
+                
+                        with col4:
+                            did_not_button = st.button(label = "I didn't know it", icon = '❌', key = 'did_not_button', width = 'stretch', on_click = start_chat)
+
+                    else:
+                        question, answer = flashcard_data[st.session_state.counter]
+
+                        if not st.session_state.chat_history:
+                            with st.spinner('Initialising your tutor...'):
+                                bot_reply = explain_answer(subject_selector, topic_selector, question, answer, st.session_state.chat_history)
+
+                            st.session_state.chat_history.append({'role' : 'assistant', 'content' : bot_reply})
 
 
-                    chat_box = st.container()
-                    user_message = st.chat_input('Write a message...', key = 'user_input')
+                        chat_box = st.container()
+                        user_message = st.chat_input('Write a message...', key = 'user_input')
 
-                    if user_message:
-                        st.session_state.chat_history.append({'role' : 'user', 'content' : user_message})
-                        with st.spinner('Thinking...'):
-                            bot_reply = explain_answer(subject_selector, topic_selector, question, answer, st.session_state.chat_history)
+                        if user_message:
+                            st.session_state.chat_history.append({'role' : 'user', 'content' : user_message})
+                            with st.spinner('Thinking...'):
+                                bot_reply = explain_answer(subject_selector, topic_selector, question, answer, st.session_state.chat_history)
 
-                        st.session_state.chat_history.append({'role' : 'assistant', 'content' : bot_reply})
+                            st.session_state.chat_history.append({'role' : 'assistant', 'content' : bot_reply})
 
-                    with chat_box:
-                        for message in st.session_state.chat_history:
-                            with st.chat_message(message['role']):
-                                st.markdown(message['content'])
+                        with chat_box:
+                            for message in st.session_state.chat_history:
+                                with st.chat_message(message['role']):
+                                    st.markdown(message['content'])
 
-                    st.button(label = 'Got it now', key = 'got_it_button', width = 'stretch', on_click = exit_chat)
+                        st.button(label = 'Got it now', key = 'got_it_button', width = 'stretch', on_click = exit_chat)
 
 
     # Create Tab
@@ -212,12 +216,12 @@ with st.spinner('Loading Page...'):
                 result = update_cards(edited_df, st.session_state.edit_subject, st.session_state.edit_topic)
                 if result == True:
                     st.success('Changes saved')
-                    st.session_state.save_edits = False
-
+                    
                 else:
                     st.error(f'You left some items blank at questions {result}. Please check your edits again.')
-                    st.session_state.save_edits = False
-
+                
+            if st.session_state.get('deletion_errors') == False:
+                st.session_state.deletion_errors = False
 
             @st.dialog('Are you sure you want to delete these cards?')
             def confirm_deletion():
@@ -235,15 +239,14 @@ with st.spinner('Loading Page...'):
                     if yes:
                         with st.spinner('Deleting cards...'):
                             delete_cards(table_df, st.session_state.edit_subject, st.session_state.edit_topic)
-                            time.sleep(2)
+                            time.sleep(1)
+
                         st.success('Successfully deleted cards')
                         time.sleep(2)
                         st.rerun()
 
-                    return True
-
             if delete_button:
                 confirm_deletion()
-                     
+                                  
 st.session_state
     
